@@ -148,7 +148,11 @@ describe("showcase media", () => {
     expect(hero).toContain('data-ratio="2.39:1"');
     expect(hero).toContain("Director view");
     expect(hero).toContain("Play 4-shot cut");
+    expect(hero).toContain("Play sample");
+    expect(hero).toContain("aria-expanded");
+    expect(hero).toContain("landing.proof");
     expect(page).toContain("landing");
+    expect(page).toContain("Optional deep dive");
     expect(page).toContain("routes.pricing");
     expect(page).toContain("routes.how");
     expect(page).toContain("routes.signup");

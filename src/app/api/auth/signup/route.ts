@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     const db = getDb();
     const result = await signup(db, { email: body.email ?? "", password: body.password ?? "" });
     const token = createSession(db, result.userId);
-    const connect = body.connect !== false;
+    const connect = body.connect === true;
     const next = connect ? routes.onboarding : safeNextPath(body.next);
     const headers = authHeaders(token);
     if (connect) headers.append("Set-Cookie", connectCookie(true));

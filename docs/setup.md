@@ -66,7 +66,7 @@ Set `NEXT_PUBLIC_SITE_URL` to the public origin before `npm run build` and again
 
 Set `TRUST_PROXY=1` only behind a proxy you operate. Nr8tr still does not build rate-limit buckets from `X-Forwarded-For`.
 
-GitHub Pages: `NEXT_PUBLIC_BASE_PATH=/nr8tr NEXT_PUBLIC_SITE_URL=https://marvelus-tech.github.io/nr8tr npm run build:pages`. The static studio paints frames and records WebM in the browser. Once Pages is enabled, the live site is https://marvelus-tech.github.io/nr8tr/. Set `NEXT_PUBLIC_APP_ORIGIN` when sign-in and checkout should hit the live server.
+GitHub Pages: `NEXT_PUBLIC_BASE_PATH=/nr8tr NEXT_PUBLIC_SITE_URL=https://marvelus-tech.github.io/nr8tr npm run build:pages`. The static studio paints frames and records WebM in the browser. Once Pages is enabled, the live site is https://marvelus-tech.github.io/nr8tr/. Set `NEXT_PUBLIC_APP_ORIGIN` or `NEXT_PUBLIC_STUDIO_URL` when sign-in and checkout should hit the live server. Full Cursor Hosting steps: [deploy-hosting.md](deploy-hosting.md). Bookmark the studio URL for day-to-day use.
 
 ffmpeg is optional. Without it, silent assembly returns `render_unavailable` and zip download still works.
 

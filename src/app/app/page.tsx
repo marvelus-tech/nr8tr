@@ -26,10 +26,14 @@ export default async function DashboardPage() {
         initialProjectId={projects[0]?.id ?? null}
       />
       <div className="section">
-        <p><Link href={routes.newProject}>New brief</Link></p>
-        {projects.map((project) => (
-          <p key={project.id}><Link href={routes.project(project.id)}>{project.title}</Link></p>
-        ))}
+        <p><Link className="btn" href={routes.newProject}>New brief</Link></p>
+        {projects.length === 0 ? (
+          <p className="muted">No projects yet. Plan a film above or open a new brief. Example prompts are on the form.</p>
+        ) : (
+          projects.map((project) => (
+            <p key={project.id}><Link href={routes.project(project.id)}>{project.title}</Link></p>
+          ))
+        )}
       </div>
     </div>
   );

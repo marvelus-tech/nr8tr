@@ -29,6 +29,12 @@ jobs:
           NARRATOR_PAGES: "1"
           NEXT_PUBLIC_BASE_PATH: /nr8tr
           NEXT_PUBLIC_SITE_URL: https://marvelus-tech.github.io/nr8tr
+          # Public HTTPS origin of the full-stack Nr8tr server (Cursor Hosting).
+          # Add a repository secret named NEXT_PUBLIC_APP_ORIGIN, for example
+          # https://nr8tr.example.com. Leave unset until that host exists.
+          # NEXT_PUBLIC_STUDIO_URL is an alias if you prefer that name.
+          NEXT_PUBLIC_APP_ORIGIN: ${{ secrets.NEXT_PUBLIC_APP_ORIGIN }}
+          NEXT_PUBLIC_STUDIO_URL: ${{ secrets.NEXT_PUBLIC_STUDIO_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out

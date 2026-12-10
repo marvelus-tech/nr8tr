@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatCredits, formatCreditUsd, PLANS, type PlanId } from "@/shared/economy";
+import { jobStatusLabel } from "@/shared/job-status";
 
 type Shot = {
   id: string;
@@ -346,7 +347,7 @@ export function ProjectWorkspace({ initial }: { initial: WorkspaceData }) {
             <ul>
               {data.jobs.map((job) => (
                 <li key={job.id}>
-                  <span className="chip">{job.status}</span> {job.kind} {job.resolution}{" "}
+                  <span className="chip">{jobStatusLabel(job.status)}</span> {job.kind} {job.resolution}{" "}
                   {job.output_asset_id ? <a href={`/api/assets/${job.output_asset_id}?download=1`}>Download</a> : null}
                   {job.error ? <span className="warn"> {job.error}</span> : null}
                   {job.output_asset_id ? (

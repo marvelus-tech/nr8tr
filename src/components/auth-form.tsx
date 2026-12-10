@@ -2,18 +2,24 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiUrl, followUrl } from "@/shared/api-base";
-import { routes } from "@/shared/routes";
+import { PagesStudioNote } from "@/components/studio-link";
+import { apiUrl, followUrl, isPagesBuild } from "@/shared/api-base";
+import { routes, safeNextPath } from "@/shared/routes";
 
-export function AuthForm({ mode, next, connectDefault = true }: { mode: "login" | "signup"; next?: string; connectDefault?: boolean }) {
+export function AuthForm({ mode, next, connectDefault = false }: { mode: "login" | "signup"; next?: string; connectDefault?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [verifyUrl, setVerifyUrl] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [connect, setConnect] = useState(connectDefault);
+  const [returnTo, setReturnTo] = useState(next);
+  const pages = isPagesBuild();
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      const google = new URLSearchParams(window.location.search).get("google");
+      const params = new URLSearchParams(window.location.search);
+      const fromQuery = params.get("next");
+      if (fromQuery) setReturnTo(safeNextPath(fromQuery));
+      const google = params.get("google");
       if (google === "setup") setError("Google sign-in needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on the server.");
       if (google === "denied") setError("Google sign-in was not completed.");
       if (google === "rate") setError("Too many Google sign-in attempts. Wait and try again.");
@@ -23,6 +29,7 @@ export function AuthForm({ mode, next, connectDefault = true }: { mode: "login" 
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pages) return;
     setError(null);
     setPending(true);
     const form = new FormData(event.currentTarget);
@@ -33,7 +40,7 @@ export function AuthForm({ mode, next, connectDefault = true }: { mode: "login" 
       body: JSON.stringify({
         email: form.get("email"),
         password: form.get("password"),
-        next,
+        next: returnTo,
         connect,
       }),
     });
@@ -50,14 +57,29 @@ export function AuthForm({ mode, next, connectDefault = true }: { mode: "login" 
     followUrl(data.next || routes.app);
   }
 
-  const googleHref = `${apiUrl("/api/auth/google")}?connect=${connect ? "1" : "0"}`;
+  const googleParams = new URLSearchParams({ connect: connect ? "1" : "0" });
+  if (returnTo) googleParams.set("next", returnTo);
+  const googleHref = `${apiUrl("/api/auth/google")}?${googleParams.toString()}`;
+
+  if (pages) {
+    return (
+      <div className="form">
+        <PagesStudioNote path={mode === "login" ? `${routes.login}${nextQuery(returnTo)}` : `${routes.signup}${nextQuery(returnTo)}`}>
+          Preview mode. Create an account on the full studio. This preview site has no login API.
+        </PagesStudioNote>
+        <p className="muted">
+          {mode === "login" ? <Link href={routes.signup}>Need an account?</Link> : <Link href={routes.login}>Already have an account?</Link>}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <form className="form" onSubmit={onSubmit}>
       <a className="btn" href={googleHref}>Continue with Google</a>
       <label className="check">
         <input type="checkbox" checked={connect} onChange={(event) => setConnect(event.target.checked)} />
-        Connect Google Drive, Dropbox & YouTube right after sign-in
+        Connect Drive or Dropbox after sign-in. Optional. You can do this later in settings.
       </label>
       <label>
         Email
@@ -67,7 +89,11 @@ export function AuthForm({ mode, next, connectDefault = true }: { mode: "login" 
         Password
         <input name="password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={10} required />
       </label>
-      {mode === "signup" ? <p className="muted">At least 10 characters. We send a verification link before the first generation.</p> : null}
+      {mode === "signup" ? (
+        <p className="muted">
+          At least 10 characters. We send a verification link before the first generation. No surprise charges. You approve each price. We do not store a card until you choose a paid plan.
+        </p>
+      ) : null}
       {error ? <p className="error" role="alert">{error}</p> : null}
       {verifyUrl ? (
         <p className="panel">
@@ -84,4 +110,9 @@ export function AuthForm({ mode, next, connectDefault = true }: { mode: "login" 
       </p>
     </form>
   );
+}
+
+function nextQuery(next?: string): string {
+  if (!next) return "";
+  return `?next=${encodeURIComponent(next)}`;
 }

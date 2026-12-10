@@ -15,12 +15,10 @@ export function readPending(): PendingPrompt | null {
   if (typeof localStorage === "undefined") return null;
   const prompt = localStorage.getItem(PENDING_PROMPT)?.trim() ?? "";
   if (prompt.length < 12) return null;
-  const aspect = localStorage.getItem(PENDING_ASPECT);
-  const count = Number(localStorage.getItem(PENDING_COUNT) || "5");
   return {
     prompt,
-    aspect: aspect === "16:9" || aspect === "9:16" || aspect === "2.39:1" ? aspect : "2.39:1",
-    count: count >= 4 && count <= 6 ? count : 5,
+    aspect: parseAspect(localStorage.getItem(PENDING_ASPECT)),
+    count: parseCount(localStorage.getItem(PENDING_COUNT)),
   };
 }
 
@@ -29,4 +27,32 @@ export function clearPending(): void {
   localStorage.removeItem(PENDING_PROMPT);
   localStorage.removeItem(PENDING_ASPECT);
   localStorage.removeItem(PENDING_COUNT);
+}
+
+function parseAspect(value: string | null): PendingPrompt["aspect"] {
+  return value === "16:9" || value === "9:16" || value === "2.39:1" ? value : "2.39:1";
+}
+
+function parseCount(value: string | null): number {
+  const count = Number(value || "5");
+  return count >= 4 && count <= 6 ? count : 5;
+}
+
+export function pendingQuery(input: PendingPrompt): string {
+  const params = new URLSearchParams();
+  params.set("prompt", input.prompt.slice(0, 1800));
+  params.set("aspect", input.aspect);
+  params.set("count", String(input.count));
+  params.set("autorun", "1");
+  return params.toString();
+}
+
+export function readPendingFromSearch(search: URLSearchParams): PendingPrompt | null {
+  const prompt = search.get("prompt")?.trim() ?? "";
+  if (prompt.length < 12) return null;
+  return {
+    prompt,
+    aspect: parseAspect(search.get("aspect")),
+    count: parseCount(search.get("count")),
+  };
 }

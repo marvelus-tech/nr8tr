@@ -19,6 +19,7 @@ export function CinemaHero() {
   const [thirds, setThirds] = useState(false);
   const [cut, setCut] = useState(false);
   const [directorOpen, setDirectorOpen] = useState(false);
+  const [playSample, setPlaySample] = useState(false);
   const shot = SHOWCASE_FILM.shots[active];
   const quote = quoteVideo(shot.resolution, shot.seconds);
   const price = `${formatCredits(quote.millicredits)} cr · ${formatCreditUsd(quote.millicredits)}`;
@@ -91,11 +92,12 @@ export function CinemaHero() {
             <Link className="btn" href={routes.signup}>
               Try free
             </Link>
-            <Link className="btn-ghost" href={routes.how}>
+            <Link className="cinema-how-link" href={routes.how}>
               How it works
             </Link>
           </div>
           <p className="cinema-free cinema-free-rail">15 free credits after email verification. No card.</p>
+          <p className="cinema-proof">{landing.proof}</p>
         </div>
         <div className="cinema-stage" ref={stageRef}>
           <div
@@ -121,7 +123,7 @@ export function CinemaHero() {
                   sizes="(max-width: 860px) 100vw, 860px"
                   priority={active === 0}
                 />
-                {motion === "ok" ? (
+                {motion === "ok" || playSample ? (
                   <video
                     key={shot.loop}
                     className="cinema-video"
@@ -129,11 +131,21 @@ export function CinemaHero() {
                     poster={publicAsset(shot.still)}
                     muted
                     playsInline
-                    autoPlay
-                    loop
+                    autoPlay={motion === "ok"}
+                    loop={motion === "ok"}
+                    controls={playSample}
                     preload="metadata"
-                    aria-hidden="true"
+                    aria-hidden={playSample ? undefined : "true"}
                   />
+                ) : null}
+                {motion === "reduce" && !playSample ? (
+                  <button
+                    type="button"
+                    className="btn small cinema-play-sample"
+                    onClick={() => setPlaySample(true)}
+                  >
+                    Play sample
+                  </button>
                 ) : null}
               </div>
               {thirds ? <span className="cinema-thirds" aria-hidden="true" /> : <span className="cinema-cross" aria-hidden="true" />}
@@ -151,7 +163,8 @@ export function CinemaHero() {
               open={directorOpen}
               onToggle={(event) => setDirectorOpen((event.currentTarget as HTMLDetailsElement).open)}
             >
-              <summary aria-expanded={directorOpen}>Director view</summary>
+              <summary aria-expanded={directorOpen} aria-controls="director-extras">Director view</summary>
+              <div id="director-extras">
               <p id="monitor-shortcuts" className="sr-only">
                 Press 1 through 4 to switch shots. Press G to toggle rule of thirds.
               </p>
@@ -206,6 +219,7 @@ export function CinemaHero() {
                         width={SHOWCASE_STILL.width}
                         height={SHOWCASE_STILL.height}
                         sizes="168px"
+                        loading={directorOpen ? "eager" : "lazy"}
                       />
                       <span>{item.slate}</span>
                     </span>
@@ -216,11 +230,12 @@ export function CinemaHero() {
               <aside className="cinema-pins" aria-label="Pinned references">
                 {SHOWCASE_FILM.refs.map((ref) => (
                   <figure key={ref.id}>
-                    <Image src={publicAsset(ref.src)} alt={ref.alt} width={ref.width} height={ref.height} sizes="156px" />
+                    <Image src={publicAsset(ref.src)} alt={ref.alt} width={ref.width} height={ref.height} sizes="156px" loading={directorOpen ? "eager" : "lazy"} />
                     <figcaption>{ref.label}</figcaption>
                   </figure>
                 ))}
               </aside>
+              </div>
             </details>
           </div>
           <HeroPromptComposer shotPrompt={shot.prompt} shotIndex={active} />

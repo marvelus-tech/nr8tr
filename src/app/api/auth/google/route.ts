@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const connect = url.searchParams.get("connect") !== "0";
+  const connect = url.searchParams.get("connect") === "1";
   const next = connect ? "/app/onboarding" : safeNextPath(url.searchParams.get("next"));
   if (!process.env.GOOGLE_CLIENT_ID?.trim() || !process.env.GOOGLE_CLIENT_SECRET?.trim()) {
     return Response.redirect(`${siteUrl()}/login?google=setup`);

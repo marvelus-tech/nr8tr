@@ -55,6 +55,8 @@ The app is a Next.js server. It uses SQLite until `DATABASE_URL` is set, then Po
 
 `NEXT_PUBLIC_BASE_PATH=/nr8tr NEXT_PUBLIC_SITE_URL=https://marvelus-tech.github.io/nr8tr npm run build:pages` writes the static GitHub Pages site to `out/`. Canonicals and the sitemap use that site URL. Once Pages is enabled, the live site is https://marvelus-tech.github.io/nr8tr/.
 
+Set `NEXT_PUBLIC_APP_ORIGIN` (or the alias `NEXT_PUBLIC_STUDIO_URL`) to the public HTTPS origin of the full-stack studio so Pages signup, login, and billing link off-site instead of calling missing `/api` routes. See [docs/deploy-hosting.md](docs/deploy-hosting.md). Bookmark the studio URL for day-to-day use.
+
 ## Plans
 
 | Plan | Price | Credits | Jobs at once | Takes per click | Daily provider ceiling |

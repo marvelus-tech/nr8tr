@@ -61,15 +61,18 @@ export default function PagesOnboarding() {
 }
 `;
 
-const plain = (title, key, body) => `import { pageMeta } from "@/server/meta";
+const plain = (title, key, body) => `import { StudioLink } from "@/components/studio-link";
+import { pageMeta } from "@/server/meta";
 
 export const metadata = pageMeta("${key}");
 
 export default function Page() {
   return (
     <div className="wrap section">
+      <p className="kicker">Preview site</p>
       <h1>${title}</h1>
       <p className="lede">${body}</p>
+      <p><StudioLink /></p>
     </div>
   );
 }
@@ -119,9 +122,9 @@ try {
   write("src/app/app/layout.tsx", appLayout);
   write("src/app/app/page.tsx", studio);
   write("src/app/app/onboarding/page.tsx", onboarding);
-  write("src/app/app/billing/page.tsx", plain("Billing", "billing", "Checkout runs on the Nr8tr server. This static copy does not charge a card."));
-  write("src/app/app/settings/page.tsx", plain("Settings", "settings", "Publishing keys stay on the server. This static copy has no account settings."));
-  write("src/app/app/projects/new/page.tsx", plain("New brief", "newProject", "The planner runs in this browser preview and on the Nr8tr server."));
+  write("src/app/app/billing/page.tsx", plain("Billing", "billing", "You are on the free preview site. Sign up on the studio link to buy credits. This static copy does not charge a card."));
+  write("src/app/app/settings/page.tsx", plain("Settings", "settings", "Account settings live on the full studio. This static copy has no publishing keys or email verification."));
+  write("src/app/app/projects/new/page.tsx", plain("New brief", "newProject", "Plan a film in the browser preview, or open the full studio to save projects."));
   write("src/app/app/projects/[id]/page.tsx", project);
   write("src/app/login/page.tsx", login);
   execSync("npx next build", {
@@ -133,6 +136,10 @@ try {
       NEXT_PUBLIC_PAGES: "1",
       NEXT_PUBLIC_BASE_PATH: process.env.NEXT_PUBLIC_BASE_PATH || "/nr8tr",
       NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || "https://marvelus-tech.github.io/nr8tr",
+      // Wire the hosted studio origin so signup, login, and billing links leave Pages.
+      // Set NEXT_PUBLIC_APP_ORIGIN or NEXT_PUBLIC_STUDIO_URL in CI secrets. Empty is valid.
+      NEXT_PUBLIC_APP_ORIGIN: process.env.NEXT_PUBLIC_APP_ORIGIN || "",
+      NEXT_PUBLIC_STUDIO_URL: process.env.NEXT_PUBLIC_STUDIO_URL || "",
     },
   });
   writeFileSync(path.join(root, "out", ".nojekyll"), "");

@@ -1,4 +1,5 @@
 import { formatCredits, formatCreditUsd, formatUsdFromCents, PACKS, PLANS, quoteStill, quoteVideo } from "./economy";
+import { SHOWCASE_FILM } from "./showcase-film";
 
 export const stillQuote = quoteStill();
 export const draftQuote = quoteVideo("480p", 5);
@@ -75,6 +76,7 @@ export const landing = {
   kicker: "AI short film studio",
   title: "You describe it. You see the price. You get the clip.",
   lede: "Turn a few sentences into a shot plan and short motion takes. Every still and clip shows its credit cost before you spend.",
+  proof: "15 credits free · price shown before generate · refunds on failed jobs",
   limit:
     "No dialogue or score. Clips default to 5 seconds at 480p. 720p is a separate quote. A failed job returns the hold.",
   pipeline: [
@@ -84,6 +86,18 @@ export const landing = {
     { n: "04 / ROLL & CUT", title: "Approve takes, export the reel.", body: "Failed runs refund automatically. Download an MP4 cut or a shot pack." },
   ],
 };
+
+export const examplePrompts = [
+  SHOWCASE_FILM.brief,
+  SHOWCASE_FILM.shots[0].prompt,
+  "A rooftop radio operator waits for a red flare over a quiet harbour at dawn.",
+];
+
+export const studioEmptySteps = [
+  "Plan the film from one paragraph.",
+  "Generate a still frame and check the look.",
+  "Roll a priced video take when the frame feels right.",
+];
 
 export const steps = [
   {

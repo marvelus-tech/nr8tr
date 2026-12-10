@@ -42,7 +42,7 @@ const PLACES =
 const LIGHTS: { test: RegExp; line: string; palette: string }[] = [
   { test: /golden hour|sunset|dusk|amber/i, line: "amber dusk, low sun, long shadows", palette: "amber and ink" },
   { test: /dawn|sunrise/i, line: "cold dawn, thin sun, blue shadow", palette: "steel blue" },
-  { test: /neon|nightclub|cyber/i, line: "neon practicals, deep shadow", palette: "volt and magenta" },
+  { test: /neon|nightclub|cyber/i, line: "neon practicals, deep shadow", palette: "amber and magenta" },
   { test: /moon|midnight|night/i, line: "moonlight and cool practicals", palette: "silver and black" },
   { test: /rain|wet|storm|flood/i, line: "wet pavement, sodium spill", palette: "sodium and teal" },
   { test: /fog|mist|haze/i, line: "fog and soft backlight", palette: "grey pearl" },
