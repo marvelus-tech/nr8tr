@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SHOWCASE_FILM, SHOWCASE_GRAMMAR, PIPELINE_FRAMES } from "@/shared/showcase-film";
-import { landing } from "@/shared/content";
+import { homeFaq, landing, pricingFaqItems } from "@/shared/content";
 import { quoteVideo } from "@/shared/economy";
 import { publicAsset } from "@/shared/public-asset";
 import { pages } from "@/shared/routes";
@@ -79,6 +79,28 @@ describe("hosted database", () => {
     expect(app).toContain("postgres");
     expect(fs.existsSync("src/server/schema/001_init.sql")).toBe(true);
     expect(fs.readFileSync("src/server/schema/002_integrations.sql", "utf8")).toContain("user_integrations");
+  });
+});
+
+describe("faq content", () => {
+  it("ships home and pricing FAQ with unique questions and wired pages", () => {
+    expect(homeFaq.length).toBeGreaterThanOrEqual(8);
+    expect(homeFaq.length).toBeLessThanOrEqual(10);
+    expect(pricingFaqItems.length).toBe(6);
+    const questions = [...homeFaq, ...pricingFaqItems].map((item) => item.question);
+    expect(new Set(questions).size).toBe(questions.length);
+    expect(homeFaq.every((item) => item.id && item.answer.length > 20)).toBe(true);
+    const home = fs.readFileSync("src/app/page.tsx", "utf8");
+    const pricing = fs.readFileSync("src/app/pricing/page.tsx", "utf8");
+    const accordion = fs.readFileSync("src/components/faq-accordion.tsx", "utf8");
+    expect(home).toContain("FaqSection");
+    expect(home).toContain('id="faq"');
+    expect(home).toContain("FAQPage");
+    expect(home).toContain("homeFaq");
+    expect(pricing).toContain("FaqAccordion");
+    expect(pricing).toContain("pricingFaqItems");
+    expect(pricing).toContain("#faq");
+    expect(accordion).not.toContain("#d1fe17");
   });
 });
 

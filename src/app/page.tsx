@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { CinemaHero } from "@/components/cinema-hero";
+import { FaqSection } from "@/components/faq-section";
 import { pageMeta } from "@/server/meta";
-import { creditExamples, landing, steps } from "@/shared/content";
+import { creditExamples, faqIntro, homeFaq, landing, steps } from "@/shared/content";
 import { pages, routes } from "@/shared/routes";
 
 export const metadata = pageMeta("home");
@@ -16,9 +17,19 @@ export default function HomePage() {
     offers: { "@type": "Offer", price: "15", priceCurrency: "USD" },
     description: pages.home.description,
   };
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: homeFaq.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  };
   return (
     <div className="cinema landing">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
       <div className="wrap">
         <CinemaHero />
         <section className="section-spacious" aria-labelledby="steps-title">
@@ -63,6 +74,13 @@ export default function HomePage() {
             </Link>
           </p>
         </section>
+        <FaqSection
+          id="faq"
+          intro={faqIntro.home}
+          items={homeFaq}
+          cta={{ label: "Create your free account", href: routes.signup }}
+          variant="showcase"
+        />
         <section className="landing-cta-band" aria-labelledby="cta-title">
           <h2 id="cta-title">Ready when you are</h2>
           <p className="lede">Create a free account, verify email, and try your first scene with 15 credits.</p>

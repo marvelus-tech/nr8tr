@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { creditExamples, packCards, planCards, pricingFaq } from "@/shared/content";
+import { FaqAccordion } from "@/components/faq-accordion";
+import { creditExamples, faqIntro, packCards, planCards, pricingFaqItems } from "@/shared/content";
 import { PLANS } from "@/shared/economy";
 import { routes } from "@/shared/routes";
 import { pageMeta } from "@/server/meta";
@@ -53,15 +54,14 @@ export default function PricingPage() {
           ))}
         </div>
       </section>
-      <section className="faq section">
-        <h2>Pricing questions</h2>
-        {pricingFaq.map((item) => (
-          <details key={item.q}>
-            <summary>{item.q}</summary>
-            <p>{item.a}</p>
-          </details>
-        ))}
-        <p><Link href={routes.refunds}>Refund rules</Link></p>
+      <section className="section" aria-labelledby="pricing-faq-title">
+        <h2 id="pricing-faq-title">Pricing questions</h2>
+        <FaqAccordion intro={faqIntro.pricing} items={pricingFaqItems} variant="compact" />
+        <p className="muted">
+          <Link href={routes.refunds}>Refund rules</Link>
+          {" · "}
+          <Link href={`${routes.home}#faq`}>More questions</Link>
+        </p>
       </section>
     </div>
   );

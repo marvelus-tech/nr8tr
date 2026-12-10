@@ -1,5 +1,137 @@
 import { formatCredits, formatCreditUsd, formatUsdFromCents, PACKS, PLANS, quoteStill, quoteVideo } from "./economy";
-import { SHOWCASE_FILM } from "./showcase-film";
+import { SHOWCASE_CAST, SHOWCASE_FILM, SHOWCASE_STILL } from "./showcase-film";
+
+export type FaqItem = {
+  id: string;
+  question: string;
+  answer: string;
+  image?: { src: string; alt: string; width: number; height: number };
+};
+
+export const faqIntro = {
+  home: "Plain answers about how Nr8tr prices clips, holds credits, and fits next to a normal edit workflow.",
+  pricing: "Billing rules for plans, packs, refunds, and who owns the files you generate.",
+};
+
+const shotStill = (index: number) => {
+  const shot = SHOWCASE_FILM.shots[index];
+  return { src: shot.still, alt: shot.alt, width: SHOWCASE_STILL.width, height: SHOWCASE_STILL.height };
+};
+
+export const homeFaq: FaqItem[] = [
+  {
+    id: "need-ai",
+    question: "Do I need to know AI tools already?",
+    answer:
+      "No. You write a scene in normal words, edit a shot list, and press generate. Nr8tr shows the credit price before each still or clip runs. You learn by doing one take at a time.",
+    image: shotStill(0),
+  },
+  {
+    id: "credits-work",
+    question: "How do credits work?",
+    answer:
+      "One credit is worth five cents. Nr8tr holds the quoted amount when a job starts, charges it when a file finishes, and returns the hold if the provider fails. Plan credits expire at the end of your paid month. Pack credits do not expire.",
+    image: shotStill(2),
+  },
+  {
+    id: "see-price",
+    question: "When do I see the price?",
+    answer:
+      "Before you spend. Every still and every clip shows its credit cost on the shot card and in the studio. Changing resolution or duration changes the quote. There is no surprise charge after the fact.",
+    image: shotStill(0),
+  },
+  {
+    id: "dislike-clip",
+    question: "What if I do not like the clip?",
+    answer:
+      "A finished file stays charged, the same way a reshoot costs a new take on a real set. Tweak the prompt, change references, or try another shot at a new quoted price. Failed jobs before delivery return the hold.",
+    image: shotStill(1),
+  },
+  {
+    id: "full-editor",
+    question: "Is Nr8tr a full movie editor?",
+    answer:
+      "Nr8tr plans shots and generates stills and short clips. It does not replace dialogue editing, scoring, or a full timeline NLE. Export your takes and cut them in the editor you already use.",
+    image: shotStill(3),
+  },
+  {
+    id: "free-credits",
+    question: "How do the 15 free credits work?",
+    answer:
+      "New accounts get 15 credits after email verification, once. Free includes one draft video clip per day at the catalog quote. Verify email before the first generation. Upgrade anytime for monthly credits and packs.",
+    image: {
+      src: SHOWCASE_FILM.refs[0].src,
+      alt: SHOWCASE_FILM.refs[0].alt,
+      width: SHOWCASE_CAST.width,
+      height: SHOWCASE_CAST.height,
+    },
+  },
+  {
+    id: "reference-images",
+    question: "What are reference images for?",
+    answer:
+      "Pin faces, wardrobe, or locations so the look stays consistent across shots. Upload up to eight images per reference and attach them only on the shots you choose. Nr8tr uses them on generation, not as a public gallery.",
+    image: {
+      src: SHOWCASE_FILM.refs[1].src,
+      alt: SHOWCASE_FILM.refs[1].alt,
+      width: SHOWCASE_STILL.width,
+      height: SHOWCASE_STILL.height,
+    },
+  },
+  {
+    id: "preview-studio",
+    question: "Is this site different from the full studio?",
+    answer:
+      "This marketing site shows pricing and a preview. The studio is where you save projects, buy credits, and roll takes. On GitHub Pages you may see a preview studio link. Sign up on the hosted app for billing and saved work.",
+    image: shotStill(3),
+  },
+  {
+    id: "generation-fails",
+    question: "What happens when a generation fails?",
+    answer:
+      "The credit hold goes back to the buckets it came from. You are not charged for a file that never arrived. A provider error is not the same as a take you simply want to redo.",
+    image: shotStill(2),
+  },
+];
+
+export const pricingFaqItems: FaqItem[] = [
+  {
+    id: "plan-expiry",
+    question: "When do monthly credits expire?",
+    answer:
+      "Plan credits expire at the end of the paid period. A failed renewal grants nothing. Unused plan credits do not roll into the next month.",
+  },
+  {
+    id: "packs-expire",
+    question: "Do packs expire?",
+    answer:
+      "No. Pack credits stay until you spend them. You need a paid plan to buy a pack. The 1,000 credit pack is locked for the first 24 hours of a new account.",
+  },
+  {
+    id: "spend-order",
+    question: "Which credits are spent first?",
+    answer:
+      "Plan credits go first, then other credits that expire soonest, then packs. That way a monthly grant is used before a pack sits behind it.",
+  },
+  {
+    id: "job-fails",
+    question: "What if a job fails?",
+    answer:
+      "The credit hold is returned. A finished file you simply dislike stays charged. Make another take at a new quoted price.",
+  },
+  {
+    id: "cash-refund",
+    question: "Can I get a cash refund?",
+    answer:
+      "Duplicate or mistaken charges can be refunded within 7 days, and only for credits that are still unspent. Those credits are removed in the same step. Cancel keeps the plan until the period ends.",
+  },
+  {
+    id: "ownership",
+    question: "Who owns the pictures?",
+    answer:
+      "Rights follow the provider that made the file. Nr8tr does not grant a separate commercial-use license. Mock files are samples for trying the product.",
+  },
+];
 
 export const stillQuote = quoteStill();
 export const draftQuote = quoteVideo("480p", 5);
@@ -23,33 +155,6 @@ export const creditExamples = [
     detail: "720p video. You choose this on purpose. It is a higher quote.",
     credits: formatCredits(finishQuote.millicredits),
     dollars: formatCreditUsd(finishQuote.millicredits),
-  },
-];
-
-export const pricingFaq = [
-  {
-    q: "When do monthly credits expire?",
-    a: "Plan credits expire at the end of the paid period. A failed renewal grants nothing. Unused plan credits do not roll into the next month.",
-  },
-  {
-    q: "Do packs expire?",
-    a: "No. Pack credits stay until you spend them. You need a paid plan to buy a pack. The 1,000 credit pack is locked for the first 24 hours of a new account.",
-  },
-  {
-    q: "Which credits are spent first?",
-    a: "Plan credits go first, then other credits that expire soonest, then packs. That way a monthly grant is used before a pack sits behind it.",
-  },
-  {
-    q: "What if a job fails?",
-    a: "The credit hold is returned. A finished file you simply dislike stays charged. Make another take at a new quoted price.",
-  },
-  {
-    q: "Can I get a cash refund?",
-    a: "Duplicate or mistaken charges can be refunded within 7 days, and only for credits that are still unspent. Those credits are removed in the same step. Cancel keeps the plan until the period ends.",
-  },
-  {
-    q: "Who owns the pictures?",
-    a: "Rights follow the provider that made the file. Nr8tr does not grant a separate commercial-use license. Mock files are samples for trying the product.",
   },
 ];
 
