@@ -38,13 +38,14 @@ export default function HomePage() {
               Learn the full workflow
             </Link>
           </p>
+          <p className="muted">Optional deep dive</p>
         </section>
         <section className="section-spacious" aria-labelledby="pricing-teaser-title">
           <h2 id="pricing-teaser-title">Know the cost before you roll</h2>
           <p className="lede">Sample quotes from today&apos;s catalog. Your project may differ.</p>
           <div className="landing-teaser cinema-ledger-ticker">
-            {creditExamples.map((item) => (
-              <p key={item.label} className="landing-teaser-row">
+            {creditExamples.map((item, index) => (
+              <p key={item.label} className={index === 0 ? "landing-teaser-row teaser-pulse" : "landing-teaser-row"}>
                 <span>
                   <strong>{item.label}</strong>
                   <span className="muted"> {item.detail}</span>

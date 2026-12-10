@@ -211,6 +211,8 @@ export const pages: Record<PageKey, PageSpec> = {
 export function safeNextPath(value: string | null | undefined): string {
   if (!value) return routes.app;
   if (!value.startsWith("/app")) return routes.app;
-  if (value.startsWith("//") || value.includes("\\") || value.includes("://")) return routes.app;
+  if (value.startsWith("//") || value.includes("\\")) return routes.app;
+  const pathOnly = value.split("?")[0] ?? value;
+  if (pathOnly.includes("://")) return routes.app;
   return value;
 }

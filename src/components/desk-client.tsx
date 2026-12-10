@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { UpgradeModal } from "@/components/upgrade-modal";
+import { examplePrompts, studioEmptySteps } from "@/shared/content";
 import { CAMERA_MOVES, LENSES } from "@/shared/director";
 import { formatCredits } from "@/shared/economy";
 import { followUrl } from "@/shared/api-base";
-import { clearPending, readPending, savePending, type PendingPrompt } from "@/shared/pending-prompt";
+import { jobStatusLabel } from "@/shared/job-status";
+import { clearPending, readPending, readPendingFromSearch, savePending, type PendingPrompt } from "@/shared/pending-prompt";
 
 type Shot = {
   id: string;
@@ -85,7 +87,7 @@ export function DeskClient({
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const params = new URLSearchParams(window.location.search);
-      const pending = readPending();
+      const pending = readPendingFromSearch(params) ?? readPending();
       if (pending) {
         setPrompt(pending.prompt);
         setAspect(pending.aspect);
@@ -277,26 +279,48 @@ export function DeskClient({
         }}
       >
         <label>
-          Prompt
+          Describe your scene
           <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} minLength={12} required />
         </label>
+        {!payload ? (
+          <div className="example-chips" aria-label="Example prompts">
+            {examplePrompts.map((item) => (
+              <button key={item} className="chip" type="button" onClick={() => setPrompt(item)}>
+                {item}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <details className="composer-more">
+          <summary>More options</summary>
+          <div className="studio-toolbar">
+            <label>
+              Aspect
+              <select value={aspect} onChange={(event) => setAspect(event.target.value as PendingPrompt["aspect"])}>
+                <option>2.39:1</option>
+                <option>16:9</option>
+                <option>9:16</option>
+              </select>
+            </label>
+            <label>
+              Shots
+              <select value={count} onChange={(event) => setCount(Number(event.target.value))}>
+                <option value={4}>4 shots</option>
+                <option value={5}>5 shots</option>
+                <option value={6}>6 shots</option>
+              </select>
+            </label>
+          </div>
+        </details>
         <div className="studio-toolbar">
-          <select value={aspect} onChange={(event) => setAspect(event.target.value as PendingPrompt["aspect"])}>
-            <option>2.39:1</option>
-            <option>16:9</option>
-            <option>9:16</option>
-          </select>
-          <select value={count} onChange={(event) => setCount(Number(event.target.value))}>
-            <option value={4}>4 shots</option>
-            <option value={5}>5 shots</option>
-            <option value={6}>6 shots</option>
-          </select>
           <button className="btn" type="submit" disabled={busy}>{busy ? "Planning" : "Plan the film"}</button>
         </div>
       </form>
       {payload ? (
         <>
           <p className="muted">{payload.elements.map((item) => `${item.kind}: ${item.name}`).join(" · ") || "No cast yet."}</p>
+          <details className="composer-more">
+            <summary>Director tools</summary>
           <div className="studio-toolbar">
             <label>
               Reference
@@ -325,6 +349,7 @@ export function DeskClient({
               <button className="btn small" type="button" onClick={() => setUpgrade(true)}>Upgrade to publish social</button>
             )}
           </div>
+          </details>
           {files.length > 0 ? (
             <div className="row">
               {files.map((file) => (
@@ -355,9 +380,12 @@ export function DeskClient({
                     <span className="quote-badge">{formatCredits(res === "720p" ? shot.quotes.video720 : shot.quotes.video480)} cr {res}</span>
                     <span className="cinema-rec">REC</span>
                   </div>
-                  {payload.jobs.find((job) => job.shot_id === shot.id && job.status === "failed") ? (
-                    <p className="warn">{payload.jobs.find((job) => job.shot_id === shot.id && job.status === "failed")?.error}</p>
-                  ) : null}
+                  {(() => {
+                    const job = payload.jobs.find((item) => item.shot_id === shot.id);
+                    if (!job) return null;
+                    if (job.status === "failed") return <p className="warn">{job.error ?? jobStatusLabel(job.status)}</p>;
+                    return <p className="muted">{jobStatusLabel(job.status)}</p>;
+                  })()}
                   {video ? <video src={`/api/assets/${video}`} controls playsInline /> : still ? (
                     // Generated frames are authenticated same-origin bytes, not static files.
                     // eslint-disable-next-line @next/next/no-img-element
@@ -396,6 +424,16 @@ export function DeskClient({
             })}
           </div>
         </>
+      ) : null}
+      {!payload ? (
+        <div className="studio-empty panel">
+          <p className="kicker">What happens next</p>
+          <ol className="studio-empty-list">
+            {studioEmptySteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
       ) : null}
       {error ? <p className="error" role="alert">{error}</p> : null}
       <UpgradeModal open={upgrade} onClose={() => setUpgrade(false)} reason={error ?? undefined} />

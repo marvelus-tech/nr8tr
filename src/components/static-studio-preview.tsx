@@ -2,15 +2,24 @@
 
 import { useEffect, useRef, useState } from "react";
 import { zipSync } from "fflate";
+import { StudioLink } from "@/components/studio-link";
 import { UpgradeModal } from "@/components/upgrade-modal";
+import { examplePrompts, studioEmptySteps } from "@/shared/content";
 import { directBrief, type DirectorShot } from "@/shared/director";
 import { formatCredits, quoteStill, quoteVideo } from "@/shared/economy";
-import { clearPending, readPending, type PendingPrompt } from "@/shared/pending-prompt";
+import { clearPending, readPending, readPendingFromSearch, type PendingPrompt } from "@/shared/pending-prompt";
+import { routes } from "@/shared/routes";
 
 type Card = DirectorShot & { id: string; still: string | null; video: string | null; resolution: "480p" | "720p" };
 
 const PREVIEW_KEY = "nr8r_preview_milli";
 const START = 15_000;
+
+function cssToken(name: string, fallback: string): string {
+  if (typeof document === "undefined") return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
 
 function hash(value: string): number {
   let h = 2166136261;
@@ -29,19 +38,23 @@ function paintFrame(canvas: HTMLCanvasElement, card: Card, prompt: string, t: nu
   const hue = hash(prompt + card.lens) % 360;
   const slide = card.movement === "#pan-right" || card.movement === "#tracking" ? t * w * 0.2 : card.movement === "#dolly-in" ? t * 48 : Math.sin(t * 8) * 8;
   const lift = card.movement === "#crane-up" ? (1 - t) * 40 : 0;
+  const accent = cssToken("--accent", "#e8952a");
+  const ink = cssToken("--ink", "#1c1917");
+  const rec = cssToken("--rec", "#c2410c");
+  const paper = cssToken("--bg", "#f7f5f1");
   const gradient = ctx.createLinearGradient(0, 0, w, h);
-  gradient.addColorStop(0, `hsl(${hue} 42% 10%)`);
-  gradient.addColorStop(1, "#000000");
+  gradient.addColorStop(0, `hsl(${hue} 28% 18%)`);
+  gradient.addColorStop(1, ink);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = "#d1fe17";
+  ctx.fillStyle = accent;
   ctx.fillRect(0, 0, w, 8);
-  ctx.fillStyle = "rgba(209,254,23,0.22)";
+  ctx.fillStyle = "rgba(232, 149, 42, 0.28)";
   ctx.fillRect(48 + slide, h * 0.32 + lift, w * 0.26, h * 0.38);
-  ctx.fillStyle = "#ff5000";
+  ctx.fillStyle = rec;
   ctx.font = "700 18px sans-serif";
   ctx.fillText("REC", w - 72, 36);
-  ctx.fillStyle = "#f4f6f8";
+  ctx.fillStyle = paper;
   ctx.font = "600 32px Arial Narrow, Impact, sans-serif";
   ctx.fillText("Nr8tr", 24, 48);
   ctx.font = "16px sans-serif";
@@ -68,8 +81,8 @@ export function StaticStudioPreview() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setCredits(readCredits());
-      const pending = readPending();
       const params = new URLSearchParams(window.location.search);
+      const pending = readPendingFromSearch(params) ?? readPending();
       if (!pending || params.get("autorun") !== "1" || started.current) return;
       started.current = true;
       setPrompt(pending.prompt);
@@ -99,7 +112,7 @@ export function StaticStudioPreview() {
     const current = readCredits();
     if (current < milli) {
       setUpgrade(true);
-      setError("Preview credits are short of that quote.");
+      setError("Preview credits on this device are short of that quote.");
       return false;
     }
     const next = current - milli;
@@ -173,6 +186,7 @@ export function StaticStudioPreview() {
   }
 
   const ratio = aspect === "9:16" ? "frame-9x16" : aspect === "16:9" ? "frame-16x9" : "";
+  const empty = cards.length === 0;
 
   return (
     <div className="studio">
@@ -180,70 +194,115 @@ export function StaticStudioPreview() {
         <div>
           <p className="kicker">Preview studio</p>
           <h1>Direct in this browser</h1>
+          <p className="muted studio-kicker">Sample output in your browser. This is not the final AI render.</p>
         </div>
-        <button className="credit-pill" type="button" onClick={() => setUpgrade(true)}>{formatCredits(credits)} cr</button>
+        <button className="credit-pill" type="button" onClick={() => setUpgrade(true)}>
+          <span className="preview-credit-label">Preview credits (this device only)</span>
+          {formatCredits(credits)} cr
+        </button>
       </div>
       <form className="prompt-box" onSubmit={(event) => { event.preventDefault(); plan(prompt.trim(), aspect, count); }}>
         <label>
-          Prompt
+          Describe your scene
           <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} minLength={12} required />
         </label>
+        {empty ? (
+          <div className="example-chips" aria-label="Example prompts">
+            {examplePrompts.map((item) => (
+              <button
+                key={item}
+                className="chip"
+                type="button"
+                onClick={() => setPrompt(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <details className="composer-more">
+          <summary>More options</summary>
+          <div className="studio-toolbar">
+            <label>
+              Aspect
+              <select value={aspect} onChange={(event) => setAspect(event.target.value as PendingPrompt["aspect"])}>
+                <option>2.39:1</option>
+                <option>16:9</option>
+                <option>9:16</option>
+              </select>
+            </label>
+            <label>
+              Shots
+              <select value={count} onChange={(event) => setCount(Number(event.target.value))}>
+                <option value={4}>4 shots</option>
+                <option value={5}>5 shots</option>
+                <option value={6}>6 shots</option>
+              </select>
+            </label>
+            <button className="btn-ghost" type="button" onClick={() => {
+              const urls = cards.map((card) => card.video).filter((url): url is string => Boolean(url));
+              if (urls.length === 0) setError("Roll a video take first.");
+              else setReel(urls);
+            }}>Play Full Reel</button>
+            <button className="btn-ghost" type="button" onClick={downloadPack}>Download Shot Pack</button>
+          </div>
+        </details>
         <div className="studio-toolbar">
-          <select value={aspect} onChange={(event) => setAspect(event.target.value as PendingPrompt["aspect"])}>
-            <option>2.39:1</option>
-            <option>16:9</option>
-            <option>9:16</option>
-          </select>
-          <select value={count} onChange={(event) => setCount(Number(event.target.value))}>
-            <option value={4}>4 shots</option>
-            <option value={5}>5 shots</option>
-            <option value={6}>6 shots</option>
-          </select>
           <button className="btn" type="submit">Plan the film</button>
-          <button className="btn-ghost" type="button" onClick={() => {
-            const urls = cards.map((card) => card.video).filter((url): url is string => Boolean(url));
-            if (urls.length === 0) setError("Roll a video take first.");
-            else setReel(urls);
-          }}>Play Full Reel</button>
-          <button className="btn-ghost" type="button" onClick={downloadPack}>Download Shot Pack</button>
+          <StudioLink className="btn-ghost" path={routes.app}>Open full studio</StudioLink>
         </div>
       </form>
       {reel[0] ? <video src={reel[0]} controls autoPlay playsInline /> : null}
-      <div className="shot-board">
-        {cards.map((card) => {
-          const videoMilli = quoteVideo(card.resolution, card.durationSec).millicredits;
-          return (
-            <article key={card.id} className="shot-card">
-              <div className="studio-toolbar">
-                <strong>{card.lens}</strong>
-                <span className="quote-badge">{formatCredits(quoteStill().millicredits)} cr still</span>
-                <span className="quote-badge">{formatCredits(videoMilli)} cr {card.resolution}</span>
-                <span className="cinema-rec">REC</span>
-              </div>
-              <canvas
-                className={ratio}
-                width={aspect === "9:16" ? 360 : aspect === "16:9" ? 640 : 956}
-                height={aspect === "9:16" ? 640 : aspect === "16:9" ? 360 : 400}
-                ref={(node) => { canvases.current[card.id] = node; }}
-              />
-              {card.video ? <video src={card.video} controls playsInline /> : card.still ? (
-                // Preview stills are canvas data URLs from this browser.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="frame" src={card.still} alt="" />
-              ) : null}
-              <p>{card.action}</p>
-              <div className="studio-toolbar">
-                <span className="chip">{card.movement}</span>
-                <span className="chip">{card.durationSec}s</span>
-                <button className="btn small" type="button" onClick={() => frame(card)}>Generate Frame</button>
-                <button className="btn small" type="button" onClick={() => void roll(card)}>Roll Video Take</button>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+      {empty ? (
+        <div className="studio-empty panel">
+          <p className="kicker">What happens next</p>
+          <ol className="studio-empty-list">
+            {studioEmptySteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      ) : (
+        <div className="shot-board">
+          {cards.map((card) => {
+            const videoMilli = quoteVideo(card.resolution, card.durationSec).millicredits;
+            return (
+              <article key={card.id} className="shot-card">
+                <div className="studio-toolbar">
+                  <strong>{card.lens}</strong>
+                  <span className="quote-badge">{formatCredits(quoteStill().millicredits)} cr still</span>
+                  <span className="quote-badge">{formatCredits(videoMilli)} cr {card.resolution}</span>
+                  <span className="cinema-rec">REC</span>
+                </div>
+                <canvas
+                  className={ratio}
+                  width={aspect === "9:16" ? 360 : aspect === "16:9" ? 640 : 956}
+                  height={aspect === "9:16" ? 640 : aspect === "16:9" ? 360 : 400}
+                  ref={(node) => { canvases.current[card.id] = node; }}
+                />
+                {card.video ? <video src={card.video} controls playsInline /> : card.still ? (
+                  // Preview stills are canvas data URLs from this browser.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="frame" src={card.still} alt="" />
+                ) : null}
+                <p>{card.action}</p>
+                <div className="studio-toolbar">
+                  <span className="chip">{card.movement}</span>
+                  <span className="chip">{card.durationSec}s</span>
+                  <button className="btn small" type="button" onClick={() => frame(card)}>Generate Frame</button>
+                  <button className="btn small" type="button" onClick={() => void roll(card)}>Roll Video Take</button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
       {error ? <p className="error" role="alert">{error}</p> : null}
-      <UpgradeModal open={upgrade} onClose={() => setUpgrade(false)} reason="Preview credits live in this browser. A paid plan runs on the Nr8tr server." />
+      <UpgradeModal
+        open={upgrade}
+        onClose={() => setUpgrade(false)}
+        reason="Preview credits live on this device only. Server credits are separate and sit on the full studio."
+      />
     </div>
   );
 }

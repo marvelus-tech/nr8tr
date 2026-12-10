@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { examplePrompts } from "@/shared/content";
 
 const stocks = ["clean digital", "35mm", "16mm"];
 const grades = ["neutral", "warm", "cool", "high contrast"];
@@ -10,6 +11,7 @@ const lights = ["soft daylight", "hard sun", "practical night", "overcast"];
 export function BriefForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [brief, setBrief] = useState("");
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,8 +46,25 @@ export function BriefForm() {
     <form className="form" onSubmit={onSubmit}>
       <label>
         Brief
-        <textarea name="brief" required minLength={12} maxLength={2000} placeholder="A courier crosses a flooded city at dusk to deliver a letter she is not allowed to read." />
+        <textarea
+          name="brief"
+          required
+          minLength={12}
+          maxLength={2000}
+          value={brief}
+          onChange={(event) => setBrief(event.target.value)}
+          placeholder="A courier crosses a flooded city at dusk to deliver a letter she is not allowed to read."
+        />
       </label>
+      <div className="example-chips" aria-label="Example prompts">
+        {examplePrompts.map((item) => (
+          <button key={item} className="chip" type="button" onClick={() => setBrief(item)}>
+            {item}
+          </button>
+        ))}
+      </div>
+      <details className="composer-more">
+        <summary>More options</summary>
       <label>
         Aspect
         <select name="aspect" defaultValue="2.39:1">
@@ -83,6 +102,7 @@ export function BriefForm() {
         <input name="useModel" type="checkbox" />
         Rewrite with the model planner if this server has one configured
       </label>
+      </details>
       {error ? <p className="error" role="alert">{error}</p> : null}
       <button className="btn" type="submit" disabled={pending}>Draft the shot list</button>
     </form>

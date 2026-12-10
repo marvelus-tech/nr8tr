@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { apiUrl, followUrl } from "@/shared/api-base";
+import { PagesStudioNote } from "@/components/studio-link";
+import { apiUrl, followUrl, isPagesBuild } from "@/shared/api-base";
 import { readPending } from "@/shared/pending-prompt";
 import { routes } from "@/shared/routes";
 
@@ -24,6 +25,9 @@ export function StackConnect() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => setPrompt(readPending()?.prompt ?? null), 0);
+    if (isPagesBuild()) {
+      return () => window.clearTimeout(timer);
+    }
     void fetch(apiUrl("/api/integrations"), { credentials: "include" })
       .then((res) => res.json())
       .then((data: { connections?: Row[]; message?: string }) => {
@@ -35,6 +39,7 @@ export function StackConnect() {
   }, []);
 
   async function connect(toolkit: string) {
+    if (isPagesBuild()) return;
     setPending(toolkit);
     setNote(null);
     const res = await fetch(apiUrl("/api/integrations/connect"), {
@@ -53,6 +58,7 @@ export function StackConnect() {
   }
 
   async function disconnect(toolkit: string) {
+    if (isPagesBuild()) return;
     await fetch(apiUrl("/api/integrations"), {
       method: "DELETE",
       credentials: "include",
@@ -67,26 +73,33 @@ export function StackConnect() {
       <p className="kicker">After sign-in</p>
       <h1>Connect your creative stack</h1>
       <p className="lede">One click starts the Composio connection. Generation and credits stay on Nr8tr.</p>
+      {isPagesBuild() ? (
+        <PagesStudioNote path={routes.onboarding}>
+          Connecting Drive or Dropbox runs on the full studio, not this preview site.
+        </PagesStudioNote>
+      ) : null}
       {prompt ? <p className="muted">Queued prompt: {prompt}</p> : null}
-      <div className="stack-grid">
-        {TOOLS.map((tool) => {
-          const row = rows.find((item) => item.toolkit === tool.id);
-          const on = row?.status === "active";
-          return (
-            <article key={tool.id} className="shot-card">
-              <h2>{tool.label}</h2>
-              <p className="muted">{on ? "Connected" : "Not connected"}</p>
-              {on ? (
-                <button className="btn-ghost" type="button" onClick={() => void disconnect(tool.id)}>Disconnect</button>
-              ) : (
-                <button className="btn" type="button" disabled={pending === tool.id} onClick={() => void connect(tool.id)}>
-                  Connect {tool.label}
-                </button>
-              )}
-            </article>
-          );
-        })}
-      </div>
+      {isPagesBuild() ? null : (
+        <div className="stack-grid">
+          {TOOLS.map((tool) => {
+            const row = rows.find((item) => item.toolkit === tool.id);
+            const on = row?.status === "active";
+            return (
+              <article key={tool.id} className="shot-card">
+                <h2>{tool.label}</h2>
+                <p className="muted">{on ? "Connected" : "Not connected"}</p>
+                {on ? (
+                  <button className="btn-ghost" type="button" onClick={() => void disconnect(tool.id)}>Disconnect</button>
+                ) : (
+                  <button className="btn" type="button" disabled={pending === tool.id} onClick={() => void connect(tool.id)}>
+                    Connect {tool.label}
+                  </button>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
       {note ? <p className="panel">{note}</p> : null}
       <p>
         <Link className="btn" href={`${routes.app}?autorun=1`}>Continue to Studio</Link>

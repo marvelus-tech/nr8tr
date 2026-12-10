@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthForm } from "@/components/auth-form";
+import { hasStudioOrigin, studioHref } from "@/shared/api-base";
 import { clientHasAuthFlag } from "@/shared/auth-flag";
-import { savePending, type PendingPrompt } from "@/shared/pending-prompt";
+import { pendingQuery, savePending, type PendingPrompt } from "@/shared/pending-prompt";
 import { routes } from "@/shared/routes";
 
 const pagesBuild = process.env.NEXT_PUBLIC_PAGES === "1";
@@ -29,11 +30,31 @@ export function HeroPromptComposer({ shotPrompt, shotIndex }: HeroPromptComposer
     return () => window.clearTimeout(timer);
   }, []);
 
-  function go(preview: boolean) {
-    const text = prompt.trim();
-    if (text.length < 12) return;
-    savePending({ prompt: text, aspect, count });
-    if (preview || authed) {
+  function pending(): PendingPrompt {
+    return { prompt: prompt.trim(), aspect, count };
+  }
+
+  function goPreview() {
+    const next = pending();
+    if (next.prompt.length < 12) return;
+    savePending(next);
+    router.push(`${routes.app}?autorun=1`);
+  }
+
+  function goStudio() {
+    const next = pending();
+    if (next.prompt.length < 12) return;
+    savePending(next);
+    if (pagesBuild) {
+      const appNext = `${routes.app}?${pendingQuery(next)}`;
+      if (hasStudioOrigin()) {
+        window.location.assign(studioHref(`${routes.signup}?next=${encodeURIComponent(appNext)}`));
+        return;
+      }
+      router.push(`${routes.app}?autorun=1`);
+      return;
+    }
+    if (authed) {
       router.push(`${routes.app}?autorun=1`);
       return;
     }
@@ -46,7 +67,8 @@ export function HeroPromptComposer({ shotPrompt, shotIndex }: HeroPromptComposer
         className="composer composer-dock"
         onSubmit={(event) => {
           event.preventDefault();
-          go(false);
+          if (pagesBuild) goPreview();
+          else goStudio();
         }}
       >
         <label>
@@ -81,14 +103,20 @@ export function HeroPromptComposer({ shotPrompt, shotIndex }: HeroPromptComposer
           </div>
         </details>
         <div className="composer-row">
-          <button className="btn" type="submit">
-            Start in studio
-          </button>
           {pagesBuild ? (
-            <button className="btn-ghost" type="button" onClick={() => go(true)}>
-              Preview run
+            <>
+              <button className="btn" type="submit">
+                Preview run
+              </button>
+              <button className="btn-ghost" type="button" onClick={goStudio}>
+                Save and continue on full studio
+              </button>
+            </>
+          ) : (
+            <button className="btn" type="submit">
+              Start in studio
             </button>
-          ) : null}
+          )}
         </div>
       </form>
       {open ? (
@@ -103,7 +131,7 @@ export function HeroPromptComposer({ shotPrompt, shotIndex }: HeroPromptComposer
             <p className="kicker">Sign in</p>
             <h2 id="gate-title">Run this scene in the studio</h2>
             <p className="muted">Your prompt stays on this browser until you connect an account.</p>
-            <AuthForm mode="signup" next={routes.onboarding} />
+            <AuthForm mode="signup" next={`${routes.app}?${pendingQuery(pending())}`} />
             <button className="btn-ghost" type="button" onClick={() => setOpen(false)}>
               Close
             </button>
